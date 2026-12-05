@@ -19,6 +19,9 @@ swag init -g cmd/wells/main.go --parseInternal
 
 Порты: веб-сервис 18080, PostgreSQL 15432, MinIO 19000 (консоль 19001), Adminer 18081, Redis 6379.
 
+Разрешённые источники запросов для CORS задаются списком `CORSAllowedOrigins` в `config/config.toml`.
+В список входят локальные адреса React и адреса WebView Tauri.
+
 Настройки сервиса (адрес и порт), JWT и таймауты Redis — в `config/config.toml`, переменные окружения — в `.env`:
 
 | Переменная | Назначение |

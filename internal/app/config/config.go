@@ -14,8 +14,9 @@ import (
 )
 
 type Config struct {
-	ServiceHost string
-	ServicePort int
+	ServiceHost        string
+	ServicePort        int
+	CORSAllowedOrigins []string
 
 	JWT   JWTConfig
 	Redis RedisConfig

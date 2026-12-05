@@ -27,7 +27,19 @@ import (
 func (a *Application) StartServer() {
 	log.Println("Server start up")
 
+	r := a.newRouter()
+
+	serverAddress := fmt.Sprintf("%s:%d", a.config.ServiceHost, a.config.ServicePort)
+	if err := r.Run(serverAddress); err != nil {
+		logrus.Fatal(err)
+	}
+
+	log.Println("Server down")
+}
+
+func (a *Application) newRouter() *gin.Engine {
 	r := gin.Default()
+	r.Use(withCORS(a.config.CORSAllowedOrigins))
 
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
@@ -57,12 +69,7 @@ func (a *Application) StartServer() {
 		}
 	}
 
-	serverAddress := fmt.Sprintf("%s:%d", a.config.ServiceHost, a.config.ServicePort)
-	if err := r.Run(serverAddress); err != nil {
-		logrus.Fatal(err)
-	}
-
-	log.Println("Server down")
+	return r
 }
 
 type loginReq struct {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -16,6 +17,26 @@ import (
 )
 
 const jwtPrefix = "Bearer "
+
+func withCORS(allowedOrigins []string) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ctx.Writer.Header().Add("Vary", "Origin")
+
+		origin := ctx.GetHeader("Origin")
+		if origin != "" && slices.Contains(allowedOrigins, origin) {
+			ctx.Header("Access-Control-Allow-Origin", origin)
+
+			if ctx.Request.Method == http.MethodOptions && ctx.GetHeader("Access-Control-Request-Method") != "" {
+				ctx.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE")
+				ctx.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+				ctx.AbortWithStatus(http.StatusNoContent)
+				return
+			}
+		}
+
+		ctx.Next()
+	}
+}
 
 func (a *Application) WithAuthCheck(assignedRoles ...role.Role) func(ctx *gin.Context) {
 	return func(gCtx *gin.Context) {
