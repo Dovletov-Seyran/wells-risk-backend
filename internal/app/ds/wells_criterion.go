@@ -32,3 +32,9 @@ type WellsCriterion struct {
 func (WellsCriterion) TableName() string {
 	return "wells_criteria"
 }
+
+type CriterionDetails struct {
+	ShortDescription string
+	CriterionGroup   string
+	WellsPoints      float64
+}

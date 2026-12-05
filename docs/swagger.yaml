@@ -71,6 +71,23 @@ definitions:
     required:
     - value
     type: object
+  handler.publishCriterionRequest:
+    properties:
+      criterion_group:
+        maxLength: 50
+        type: string
+      short_description:
+        maxLength: 500
+        type: string
+      wells_points:
+        maximum: 3
+        minimum: -2
+        type: number
+    required:
+    - criterion_group
+    - short_description
+    - wells_points
+    type: object
 host: localhost:18080
 info:
   contact:
@@ -87,6 +104,7 @@ paths:
     get:
       description: Опубликованные критерии шкалы Уэллса с фильтром по минимальному
         весу. Доступно гостю; с токеном is_mine = 1 у критериев текущего врача
+      operationId: listCriteria
       parameters:
       - description: минимальный вес критерия в баллах Уэллса
         in: query
@@ -113,6 +131,7 @@ paths:
       - multipart/form-data
       description: Новый критерий в статусе черновик, создатель берётся из JWT. Изображение
         и видео загружаются в MinIO, в БД сохраняются ключи файлов
+      operationId: createCriterion
       parameters:
       - description: название критерия
         in: formData
@@ -162,6 +181,7 @@ paths:
   /api/criteria/{id}:
     delete:
       description: 'Логическое удаление: статус меняется на удалён. Только свои критерии'
+      operationId: deleteCriterion
       parameters:
       - description: ид критерия
         in: path
@@ -187,6 +207,7 @@ paths:
       consumes:
       - application/json
       description: 'Лайк текущего врача: value = 1 ставит лайк, value = 0 отменяет'
+      operationId: setCriterionLike
       parameters:
       - description: ид критерия
         in: path
@@ -219,14 +240,23 @@ paths:
       - Критерии
   /api/criteria/{id}/publish:
     put:
-      description: Смена статуса черновик → опубликован, заполняется дата формирования.
-        Только свой черновик
+      consumes:
+      - application/json
+      description: Публикует свой черновик, заполняет дату формирования и сохраняет
+        описание, группу и баллы из JSON. Если тела нет, публикует с сохранёнными
+        полями
+      operationId: publishCriterion
       parameters:
       - description: ид критерия
         in: path
         name: id
         required: true
         type: integer
+      - description: описание, группа, вес критерия
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/handler.publishCriterionRequest'
       produces:
       - application/json
       responses:
@@ -249,6 +279,7 @@ paths:
     get:
       description: Черновик текущего врача, ид не указывается. У врача не более одного
         черновика
+      operationId: getCriterionDraft
       produces:
       - application/json
       responses:
@@ -270,6 +301,7 @@ paths:
       description: Без параметров — первый критерий ленты, с criterion_id — этот критерий,
         с next=true — следующий после него. Доступно гостю; с токеном is_liked = 1,
         если текущий врач поставил лайк
+      operationId: getCriterionFeed
       parameters:
       - description: ид критерия ленты
         in: query

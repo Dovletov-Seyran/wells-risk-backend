@@ -15,6 +15,7 @@ import (
 
 // GetCriteria godoc
 // @Summary      Список критериев
+// @ID           listCriteria
 // @Description  Опубликованные критерии шкалы Уэллса с фильтром по минимальному весу. Доступно гостю; с токеном is_mine = 1 у критериев текущего врача
 // @Tags         Критерии
 // @Produce      json
@@ -49,6 +50,7 @@ func (h *Handler) GetCriteria(ctx *gin.Context) {
 
 // GetCriterionFeed godoc
 // @Summary      Лента критериев
+// @ID           getCriterionFeed
 // @Description  Без параметров — первый критерий ленты, с criterion_id — этот критерий, с next=true — следующий после него. Доступно гостю; с токеном is_liked = 1, если текущий врач поставил лайк
 // @Tags         Критерии
 // @Produce      json
@@ -91,6 +93,7 @@ func (h *Handler) GetCriterionFeed(ctx *gin.Context) {
 
 // GetCriterionDraft godoc
 // @Summary      Черновик критерия
+// @ID           getCriterionDraft
 // @Description  Черновик текущего врача, ид не указывается. У врача не более одного черновика
 // @Tags         Критерии
 // @Produce      json
@@ -113,6 +116,7 @@ func (h *Handler) GetCriterionDraft(ctx *gin.Context) {
 
 // CreateCriterion godoc
 // @Summary      Добавление критерия
+// @ID           createCriterion
 // @Description  Новый критерий в статусе черновик, создатель берётся из JWT. Изображение и видео загружаются в MinIO, в БД сохраняются ключи файлов
 // @Tags         Критерии
 // @Accept       multipart/form-data
@@ -229,13 +233,22 @@ func (h *Handler) CreateCriterion(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, ds.NewCriterionResponse(created, physicianID))
 }
 
+type publishCriterionRequest struct {
+	ShortDescription string   `json:"short_description" binding:"required,max=500"`
+	CriterionGroup   string   `json:"criterion_group" binding:"required,max=50"`
+	WellsPoints      *float64 `json:"wells_points" binding:"required,gte=-2,lte=3"`
+}
+
 // PublishCriterion godoc
 // @Summary      Публикация критерия
-// @Description  Смена статуса черновик → опубликован, заполняется дата формирования. Только свой черновик
+// @ID           publishCriterion
+// @Description  Публикует свой черновик, заполняет дату формирования и сохраняет описание, группу и баллы из JSON. Если тела нет, публикует с сохранёнными полями
 // @Tags         Критерии
+// @Accept       json
 // @Produce      json
 // @Security     ApiKeyAuth
-// @Param        id   path      int  true  "ид критерия"
+// @Param        id   path      int                      true   "ид критерия"
+// @Param        body body      publishCriterionRequest  false  "описание, группа, вес критерия"
 // @Success      200  {object}  ds.CriterionResponse
 // @Failure      400
 // @Failure      403
@@ -250,7 +263,27 @@ func (h *Handler) PublishCriterion(ctx *gin.Context) {
 		return
 	}
 
-	if err := h.Repository.PublishCriterion(criterionID, physicianID); err != nil {
+	var details *ds.CriterionDetails
+
+	if ctx.Request.Body != nil && ctx.Request.ContentLength != 0 {
+		var request publishCriterionRequest
+		if err := ctx.ShouldBindJSON(&request); err != nil {
+			h.errorHandler(ctx, http.StatusBadRequest, err)
+			return
+		}
+
+		details = &ds.CriterionDetails{
+			ShortDescription: strings.TrimSpace(request.ShortDescription),
+			CriterionGroup:   strings.TrimSpace(request.CriterionGroup),
+			WellsPoints:      *request.WellsPoints,
+		}
+		if details.ShortDescription == "" || details.CriterionGroup == "" {
+			h.errorHandler(ctx, http.StatusBadRequest, fmt.Errorf("укажите описание и группу критерия"))
+			return
+		}
+	}
+
+	if err := h.Repository.PublishCriterion(criterionID, physicianID, details); err != nil {
 		h.errorHandler(ctx, http.StatusNotFound, err)
 		return
 	}
@@ -266,6 +299,7 @@ func (h *Handler) PublishCriterion(ctx *gin.Context) {
 
 // DeleteCriterion godoc
 // @Summary      Удаление критерия
+// @ID           deleteCriterion
 // @Description  Логическое удаление: статус меняется на удалён. Только свои критерии
 // @Tags         Критерии
 // @Security     ApiKeyAuth
@@ -299,6 +333,7 @@ type likeRequest struct {
 
 // LikeCriterion godoc
 // @Summary      Лайк критерия
+// @ID           setCriterionLike
 // @Description  Лайк текущего врача: value = 1 ставит лайк, value = 0 отменяет
 // @Tags         Критерии
 // @Accept       json

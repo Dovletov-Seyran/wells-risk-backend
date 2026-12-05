@@ -31,6 +31,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Список критериев",
+                "operationId": "listCriteria",
                 "parameters": [
                     {
                         "type": "number",
@@ -74,6 +75,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Добавление критерия",
+                "operationId": "createCriterion",
                 "parameters": [
                     {
                         "type": "string",
@@ -150,6 +152,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Черновик критерия",
+                "operationId": "getCriterionDraft",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -176,6 +179,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Лента критериев",
+                "operationId": "getCriterionFeed",
                 "parameters": [
                     {
                         "type": "integer",
@@ -218,6 +222,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Удаление критерия",
+                "operationId": "deleteCriterion",
                 "parameters": [
                     {
                         "type": "integer",
@@ -261,6 +266,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Лайк критерия",
+                "operationId": "setCriterionLike",
                 "parameters": [
                     {
                         "type": "integer",
@@ -305,7 +311,10 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Смена статуса черновик → опубликован, заполняется дата формирования. Только свой черновик",
+                "description": "Публикует свой черновик, заполняет дату формирования и сохраняет описание, группу и баллы из JSON. Если тела нет, публикует с сохранёнными полями",
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -313,6 +322,7 @@ const docTemplate = `{
                     "Критерии"
                 ],
                 "summary": "Публикация критерия",
+                "operationId": "publishCriterion",
                 "parameters": [
                     {
                         "type": "integer",
@@ -320,6 +330,14 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "описание, группа, вес критерия",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/handler.publishCriterionRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -560,6 +578,29 @@ const docTemplate = `{
                 "value": {
                     "type": "integer",
                     "example": 1
+                }
+            }
+        },
+        "handler.publishCriterionRequest": {
+            "type": "object",
+            "required": [
+                "criterion_group",
+                "short_description",
+                "wells_points"
+            ],
+            "properties": {
+                "criterion_group": {
+                    "type": "string",
+                    "maxLength": 50
+                },
+                "short_description": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "wells_points": {
+                    "type": "number",
+                    "maximum": 3,
+                    "minimum": -2
                 }
             }
         }

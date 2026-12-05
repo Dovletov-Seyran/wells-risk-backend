@@ -110,16 +110,21 @@ func (r *Repository) CreateCriterion(criterion *ds.WellsCriterion) error {
 }
 
 // PublishCriterion переводит черновик врача в статус опубликован.
-func (r *Repository) PublishCriterion(criterionID, physicianID int) error {
-	now := time.Now()
+func (r *Repository) PublishCriterion(criterionID, physicianID int, details *ds.CriterionDetails) error {
+	updates := map[string]interface{}{
+		"criterion_status": ds.StatusPublished,
+		"formed_at":        time.Now(),
+	}
+	if details != nil {
+		updates["short_description"] = details.ShortDescription
+		updates["criterion_group"] = details.CriterionGroup
+		updates["wells_points"] = details.WellsPoints
+	}
 
 	result := r.db.Model(&ds.WellsCriterion{}).
 		Where("criterion_id = ? AND creator_id = ? AND criterion_status = ?",
 			criterionID, physicianID, ds.StatusDraft).
-		Updates(map[string]interface{}{
-			"criterion_status": ds.StatusPublished,
-			"formed_at":        now,
-		})
+		Updates(updates)
 
 	if result.Error != nil {
 		return result.Error

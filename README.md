@@ -56,7 +56,7 @@ swag init -g cmd/wells/main.go --parseInternal
 | GET | `/api/criteria/feed` | — | `criterion_id` — ид критерия, `next=true` — следующий после него; без параметров — первый критерий ленты | критерий ленты, `is_liked` = 1 если текущий врач поставил лайк (для гостя 0) | 200, 400, 404 |
 | GET | `/api/criteria/draft` | JWT | — | черновик текущего врача, ид не указывается | 200, 403, 404 |
 | POST | `/api/criteria` | JWT | форма: `criterion_name`, `short_description`, `criterion_group`, `wells_points`, файлы `image`, `video` | созданный критерий в статусе черновик | 201, 400, 403, 409, 500 |
-| PUT | `/api/criteria/:id/publish` | JWT | — | опубликованный критерий | 200, 400, 403, 404 |
+| PUT | `/api/criteria/:id/publish` | JWT | необязательный JSON: `short_description`, `criterion_group`, `wells_points`. Без тела сохраняются поля черновика | опубликованный критерий | 200, 400, 403, 404 |
 | DELETE | `/api/criteria/:id` | JWT | — | пустое тело, логическое удаление | 204, 400, 403, 404 |
 | POST | `/api/criteria/:id/like` | JWT | JSON: `{"value": 1}` ставит лайк, `{"value": 0}` отменяет | критерий с пересчитанными лайками | 200, 400, 403, 404, 500 |
 
