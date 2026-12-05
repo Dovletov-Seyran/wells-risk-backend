@@ -56,6 +56,7 @@ swag init -g cmd/wells/main.go --parseInternal
 |---|---|---|---|---|---|
 | GET | `/api/criteria` | — | `min_points` — минимальный вес, `page` — номер страницы с 1, `limit` — размер страницы от 1 до 100. По умолчанию страница 1 по 10 критериев | `{total, page, limit, data}`, где `total` — число опубликованных критериев после фильтрации, `is_mine` = 1 для своих критериев | 200, 400, 500 |
 | GET | `/api/criteria/feed` | — | `feed_session_id` — сессия ленты, `feed_batch` — номер сотни, `criterion_id` — текущий критерий, `next=true` — запрос следующего | критерий с полями `feed_session_id`, `feed_batch` и `feed_position`. Позиция 0 означает, что карточка открыта из плитки и отсутствует в текущей сотне | 200, 400, 404, 500 |
+| GET | `/api/criteria/catalog` | — | — | массив опубликованных критериев с заполненным `description_en` | 200, 500 |
 | GET | `/api/criteria/draft` | JWT | — | черновик текущего врача, ид не указывается | 200, 403, 404 |
 | POST | `/api/criteria` | JWT | форма: `criterion_name`, `short_description`, `criterion_group`, `wells_points`, файлы `image`, `video` | созданный критерий в статусе черновик | 201, 400, 403, 409, 500 |
 | PUT | `/api/criteria/:id/publish` | JWT | необязательный JSON: `short_description`, `criterion_group`, `wells_points`. Без тела сохраняются поля черновика | опубликованный критерий | 200, 400, 403, 404 |
@@ -119,6 +120,7 @@ swag init -g cmd/wells/main.go --parseInternal
 | `criterion_id` | serial, PK | идентификатор критерия |
 | `criterion_name` | varchar(150), not null | название критерия |
 | `short_description` | varchar(500) | клиническое описание критерия |
+| `description_en` | varchar(100), not null | английское описание для поиска по изображению, 50–100 символов для новых карточек |
 | `criterion_status` | varchar(20), not null | статус: черновик, опубликован, удалён |
 | `image_key` | varchar(255), not null | ключ изображения в MinIO |
 | `video_key` | varchar(255), not null | ключ короткого видео в MinIO |

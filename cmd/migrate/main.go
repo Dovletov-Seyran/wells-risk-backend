@@ -32,6 +32,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("ошибка миграции: %v", err)
 	}
+	if err := fillCriterionDescriptions(db); err != nil {
+		log.Fatalf("ошибка заполнения английских описаний: %v", err)
+	}
 
 	// AutoMigrate не добавляет NOT NULL к уже созданным столбцам, поэтому меняем их явно.
 	for _, field := range []string{"ImageKey", "VideoKey", "CreatorID"} {

@@ -151,6 +151,33 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/criteria/catalog": {
+            "get": {
+                "description": "Опубликованные критерии с английскими описаниями для нативного приложения",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Критерии"
+                ],
+                "summary": "Каталог для поиска по изображению",
+                "operationId": "getCriterionCatalog",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/ds.CriterionResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        },
         "/api/criteria/draft": {
             "get": {
                 "security": [
@@ -592,6 +619,9 @@ const docTemplate = `{
                 "criterion_name": {
                     "type": "string"
                 },
+                "description_en": {
+                    "type": "string"
+                },
                 "feed_batch": {
                     "type": "integer"
                 },
@@ -640,6 +670,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "criterion_name": {
+                    "type": "string"
+                },
+                "description_en": {
                     "type": "string"
                 },
                 "formed_at": {
@@ -691,6 +724,11 @@ const docTemplate = `{
                 "criterion_group": {
                     "type": "string",
                     "maxLength": 50
+                },
+                "description_en": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 50
                 },
                 "short_description": {
                     "type": "string",

@@ -33,6 +33,21 @@ func (r *Repository) GetPublishedCriteria(ctx context.Context, minPoints *float6
 	return criteria, total, nil
 }
 
+// GetCriterionCatalog возвращает критерии с английскими описаниями для поиска по изображению.
+func (r *Repository) GetCriterionCatalog(ctx context.Context) ([]ds.WellsCriterion, error) {
+	var criteria []ds.WellsCriterion
+	err := r.db.WithContext(ctx).
+		Where("criterion_status = ? AND description_en <> ''", ds.StatusPublished).
+		Order("criterion_id").Find(&criteria).Error
+	if err != nil {
+		return nil, err
+	}
+	if err := r.fillLikes(criteria, 0); err != nil {
+		return nil, err
+	}
+	return criteria, nil
+}
+
 // GetPublishedCriterion возвращает один опубликованный критерий для ленты.
 func (r *Repository) GetPublishedCriterion(criterionID, physicianID int) (ds.WellsCriterion, error) {
 	var criterion ds.WellsCriterion
@@ -107,6 +122,9 @@ func (r *Repository) PublishCriterion(criterionID, physicianID int, details *ds.
 		updates["short_description"] = details.ShortDescription
 		updates["criterion_group"] = details.CriterionGroup
 		updates["wells_points"] = details.WellsPoints
+		if details.DescriptionEN != nil {
+			updates["description_en"] = *details.DescriptionEN
+		}
 	}
 
 	result := r.db.Model(&ds.WellsCriterion{}).

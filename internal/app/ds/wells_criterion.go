@@ -14,6 +14,7 @@ type WellsCriterion struct {
 	CriterionID      int             `gorm:"primaryKey;size:32;column:criterion_id" json:"criterion_id"`
 	CriterionName    string          `gorm:"type:varchar(150);not null;column:criterion_name" json:"criterion_name"`
 	ShortDescription string          `gorm:"type:varchar(500);column:short_description" json:"short_description"`
+	DescriptionEN    string          `gorm:"type:varchar(100);not null;default:'';column:description_en" json:"description_en"`
 	CriterionStatus  CriterionStatus `gorm:"type:varchar(20);not null;column:criterion_status" json:"-"`
 	ImageKey         string          `gorm:"type:varchar(255);not null;column:image_key" json:"-"`
 	VideoKey         string          `gorm:"type:varchar(255);not null;column:video_key" json:"-"`
@@ -35,6 +36,7 @@ func (WellsCriterion) TableName() string {
 
 type CriterionDetails struct {
 	ShortDescription string
+	DescriptionEN    *string
 	CriterionGroup   string
 	WellsPoints      float64
 }

@@ -59,6 +59,8 @@ definitions:
         type: integer
       criterion_name:
         type: string
+      description_en:
+        type: string
       feed_batch:
         type: integer
       feed_position:
@@ -92,6 +94,8 @@ definitions:
         type: integer
       criterion_name:
         type: string
+      description_en:
+        type: string
       formed_at:
         type: string
       image_url:
@@ -121,6 +125,10 @@ definitions:
     properties:
       criterion_group:
         maxLength: 50
+        type: string
+      description_en:
+        maxLength: 100
+        minLength: 50
         type: string
       short_description:
         maxLength: 500
@@ -329,6 +337,25 @@ paths:
       security:
       - ApiKeyAuth: []
       summary: Публикация критерия
+      tags:
+      - Критерии
+  /api/criteria/catalog:
+    get:
+      description: Опубликованные критерии с английскими описаниями для нативного
+        приложения
+      operationId: getCriterionCatalog
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ds.CriterionResponse'
+            type: array
+        "500":
+          description: Internal Server Error
+      summary: Каталог для поиска по изображению
       tags:
       - Критерии
   /api/criteria/draft:

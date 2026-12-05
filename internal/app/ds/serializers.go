@@ -29,6 +29,7 @@ type CriterionResponse struct {
 	CriterionID      int        `json:"criterion_id"`
 	CriterionName    string     `json:"criterion_name"`
 	ShortDescription string     `json:"short_description"`
+	DescriptionEN    string     `json:"description_en"`
 	CriterionGroup   string     `json:"criterion_group"`
 	WellsPoints      float64    `json:"wells_points"`
 	ImageURL         string     `json:"image_url"`
@@ -69,6 +70,7 @@ func NewCriterionResponse(criterion WellsCriterion, currentPhysicianID int) Crit
 		CriterionID:      criterion.CriterionID,
 		CriterionName:    criterion.CriterionName,
 		ShortDescription: criterion.ShortDescription,
+		DescriptionEN:    criterion.DescriptionEN,
 		CriterionGroup:   criterion.CriterionGroup,
 		WellsPoints:      criterion.WellsPoints,
 		ImageURL:         FileURL(criterion.ImageKey),

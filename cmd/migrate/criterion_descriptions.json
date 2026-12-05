@@ -1,0 +1,18 @@
+{
+  "Активное онкологическое заболевание": "A patient with active cancer during treatment or receiving palliative care.",
+  "Постельный режим или операция за 12 недель": "A patient on prolonged bed rest or recovering after recent major surgery.",
+  "Увеличение окружности голени более 3 см": "A tape measure compares both calves and shows a difference of over three centimeters.",
+  "Расширенные коллатеральные поверхностные вены": "Prominent collateral superficial veins are visible under the skin of the leg.",
+  "Отёк всей нижней конечности": "The entire affected leg is swollen compared with the opposite leg.",
+  "Локальная болезненность по ходу глубоких вен": "A clinician palpates the leg along the deep veins to check for localized tenderness.",
+  "Отёк с ямкой при надавливании на симптомной ноге": "Pressure on the swollen lower leg leaves a visible indentation in the skin.",
+  "Паралич, парез или недавняя иммобилизация конечности": "A lower limb with reduced movement from paralysis, weakness or a recent plaster cast.",
+  "Ранее документированный ТГВ": "A clinical record shows a previous confirmed episode of deep vein thrombosis.",
+  "Альтернативный диагноз не менее вероятен, чем ТГВ": "A clinician considers another cause of the leg symptoms at least as likely as thrombosis.",
+  "Клинические признаки и симптомы ТГВ": "A swollen lower limb with tenderness on palpation along the deep veins.",
+  "ТЭЛА - наиболее вероятный диагноз": "A clinical assessment favors pulmonary embolism over competing explanations.",
+  "ЧСС более 100 ударов в минуту": "A heart rate monitor shows a pulse above one hundred beats per minute.",
+  "Иммобилизация от 3 дней или операция за 4 недели": "A patient has been immobilized for several days or had surgery in the last four weeks.",
+  "Ранее подтверждённые ТЭЛА или ТГВ": "A medical history documents a previous pulmonary embolism or deep vein thrombosis.",
+  "Кровохарканье": "A patient coughs up blood or sputum with visible streaks of blood."
+}

@@ -51,6 +51,7 @@ func (a *Application) newRouter() *gin.Engine {
 		{
 			// чтение доступно гостю, с токеном врача заполняются is_mine и is_liked
 			criteria.GET("", a.WithOptionalAuth, h.GetCriteria)
+			criteria.GET("/catalog", h.GetCriterionCatalog)
 			criteria.GET("/feed", a.WithOptionalAuth, h.GetCriterionFeed)
 
 			// методы создателя — только с авторизацией

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -211,8 +212,31 @@ func (h *Handler) CreateCriterion(ctx *gin.Context) {
 
 type publishCriterionRequest struct {
 	ShortDescription string   `json:"short_description" binding:"required,max=500"`
+	DescriptionEN    *string  `json:"description_en" binding:"omitempty,min=50,max=100"`
 	CriterionGroup   string   `json:"criterion_group" binding:"required,max=50"`
 	WellsPoints      *float64 `json:"wells_points" binding:"required,gte=-2,lte=3"`
+}
+
+var englishDescription = regexp.MustCompile(`^[A-Za-z0-9 ,.;:()'!?/-]{50,100}$`)
+var englishLetter = regexp.MustCompile(`[A-Za-z]`)
+
+// GetCriterionCatalog godoc
+// @Summary      Каталог для поиска по изображению
+// @ID           getCriterionCatalog
+// @Description  Опубликованные критерии с английскими описаниями для нативного приложения
+// @Tags         Критерии
+// @Produce      json
+// @Success      200  {array}   ds.CriterionResponse
+// @Failure      500
+// @Router       /api/criteria/catalog [get]
+func (h *Handler) GetCriterionCatalog(ctx *gin.Context) {
+	criteria, err := h.Repository.GetCriterionCatalog(ctx.Request.Context())
+	if err != nil {
+		h.errorHandler(ctx, http.StatusInternalServerError, err)
+		return
+	}
+	ctx.Header("Cache-Control", "no-store")
+	ctx.JSON(http.StatusOK, ds.NewCriterionListResponse(criteria, 0))
 }
 
 // PublishCriterion godoc
@@ -247,9 +271,18 @@ func (h *Handler) PublishCriterion(ctx *gin.Context) {
 			h.errorHandler(ctx, http.StatusBadRequest, err)
 			return
 		}
+		if request.DescriptionEN != nil {
+			description := strings.TrimSpace(*request.DescriptionEN)
+			if !englishDescription.MatchString(description) || !englishLetter.MatchString(description) {
+				h.errorHandler(ctx, http.StatusBadRequest, fmt.Errorf("укажите описание на английском языке длиной от 50 до 100 символов"))
+				return
+			}
+			request.DescriptionEN = &description
+		}
 
 		details = &ds.CriterionDetails{
 			ShortDescription: strings.TrimSpace(request.ShortDescription),
+			DescriptionEN:    request.DescriptionEN,
 			CriterionGroup:   strings.TrimSpace(request.CriterionGroup),
 			WellsPoints:      *request.WellsPoints,
 		}
