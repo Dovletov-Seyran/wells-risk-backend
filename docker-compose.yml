@@ -1,6 +1,6 @@
 services:
   minio:
-    image: minio/minio:latest
+    image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: wells-minio
     command: server /data --console-address ":9001"
     environment:
@@ -23,6 +23,11 @@ services:
       - "15432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wells_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
   redis:
     image: redis:6.2-alpine

@@ -6,7 +6,7 @@
 ## Запуск
 
 ```bash
-docker compose up -d          # PostgreSQL, MinIO, Redis, Adminer
+docker compose up -d --wait   # PostgreSQL, Silo, Redis, Adminer
 go run ./cmd/migrate          # миграции и врач по умолчанию
 go run ./cmd/wells            # веб-сервис на http://localhost:18080
 ```
@@ -17,7 +17,9 @@ Swagger: http://localhost:18080/swagger/index.html. Документация г�
 swag init -g cmd/wells/main.go --parseInternal
 ```
 
-Порты: веб-сервис 18080, PostgreSQL 15432, MinIO 19000 (консоль 19001), Adminer 18081, Redis 6379.
+Порты: веб-сервис 18080, PostgreSQL 15432, объектное хранилище 19000 (консоль 19001), Adminer 18081, Redis 6379.
+
+Для объектного хранилища используется образ Silo, совместимый с S3 API и форматом данных MinIO.
 
 Разрешённые источники запросов для CORS задаются списком `CORSAllowedOrigins` в `config/config.toml`.
 В список входят локальные адреса React и адреса WebView Tauri.
