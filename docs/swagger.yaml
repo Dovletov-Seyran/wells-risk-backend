@@ -36,6 +36,52 @@ definitions:
       ok:
         type: boolean
     type: object
+  ds.CriteriaPageResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/ds.CriterionResponse'
+        type: array
+      limit:
+        type: integer
+      page:
+        type: integer
+      total:
+        type: integer
+    type: object
+  ds.CriterionFeedResponse:
+    properties:
+      created_at:
+        type: string
+      criterion_group:
+        type: string
+      criterion_id:
+        type: integer
+      criterion_name:
+        type: string
+      feed_batch:
+        type: integer
+      feed_position:
+        type: integer
+      feed_session_id:
+        type: string
+      formed_at:
+        type: string
+      image_url:
+        type: string
+      is_liked:
+        type: integer
+      is_mine:
+        type: integer
+      like_count:
+        type: integer
+      short_description:
+        type: string
+      video_url:
+        type: string
+      wells_points:
+        type: number
+    type: object
   ds.CriterionResponse:
     properties:
       created_at:
@@ -102,23 +148,33 @@ info:
 paths:
   /api/criteria:
     get:
-      description: Опубликованные критерии шкалы Уэллса с фильтром по минимальному
-        весу. Доступно гостю; с токеном is_mine = 1 у критериев текущего врача
+      description: Страница опубликованных критериев с фильтром по минимальному весу
       operationId: listCriteria
       parameters:
       - description: минимальный вес критерия в баллах Уэллса
         in: query
         name: min_points
         type: number
+      - default: 1
+        description: номер страницы
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: критериев на странице
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/ds.CriterionResponse'
-            type: array
+            $ref: '#/definitions/ds.CriteriaPageResponse'
         "400":
           description: Bad Request
         "500":
@@ -298,16 +354,24 @@ paths:
       - Критерии
   /api/criteria/feed:
     get:
-      description: Без параметров — первый критерий ленты, с criterion_id — этот критерий,
-        с next=true — следующий после него. Доступно гостю; с токеном is_liked = 1,
-        если текущий врач поставил лайк
+      description: Случайная лента из 100 неповторяющихся критериев в Redis. При первом
+        запросе создаётся сессия гостя или врача. Следующий запрос использует сессию
+        и номер сотни из предыдущего ответа
       operationId: getCriterionFeed
       parameters:
-      - description: ид критерия ленты
+      - description: ид сессии ленты
+        in: query
+        name: feed_session_id
+        type: string
+      - description: номер текущей сотни
+        in: query
+        name: feed_batch
+        type: integer
+      - description: ид текущего критерия
         in: query
         name: criterion_id
         type: integer
-      - description: следующий критерий после указанного
+      - description: запросить следующий критерий
         in: query
         name: next
         type: boolean
@@ -317,11 +381,13 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ds.CriterionResponse'
+            $ref: '#/definitions/ds.CriterionFeedResponse'
         "400":
           description: Bad Request
         "404":
           description: Not Found
+        "500":
+          description: Internal Server Error
       summary: Лента критериев
       tags:
       - Критерии

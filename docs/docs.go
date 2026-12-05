@@ -23,7 +23,7 @@ const docTemplate = `{
     "paths": {
         "/api/criteria": {
             "get": {
-                "description": "Опубликованные критерии шкалы Уэллса с фильтром по минимальному весу. Доступно гостю; с токеном is_mine = 1 у критериев текущего врача",
+                "description": "Страница опубликованных критериев с фильтром по минимальному весу",
                 "produces": [
                     "application/json"
                 ],
@@ -38,16 +38,30 @@ const docTemplate = `{
                         "description": "минимальный вес критерия в баллах Уэллса",
                         "name": "min_points",
                         "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "номер страницы",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "description": "критериев на странице",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/ds.CriterionResponse"
-                            }
+                            "$ref": "#/definitions/ds.CriteriaPageResponse"
                         }
                     },
                     "400": {
@@ -171,7 +185,7 @@ const docTemplate = `{
         },
         "/api/criteria/feed": {
             "get": {
-                "description": "Без параметров — первый критерий ленты, с criterion_id — этот критерий, с next=true — следующий после него. Доступно гостю; с токеном is_liked = 1, если текущий врач поставил лайк",
+                "description": "Случайная лента из 100 неповторяющихся критериев в Redis. При первом запросе создаётся сессия гостя или врача. Следующий запрос использует сессию и номер сотни из предыдущего ответа",
                 "produces": [
                     "application/json"
                 ],
@@ -182,14 +196,26 @@ const docTemplate = `{
                 "operationId": "getCriterionFeed",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "ид сессии ленты",
+                        "name": "feed_session_id",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
-                        "description": "ид критерия ленты",
+                        "description": "номер текущей сотни",
+                        "name": "feed_batch",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ид текущего критерия",
                         "name": "criterion_id",
                         "in": "query"
                     },
                     {
                         "type": "boolean",
-                        "description": "следующий критерий после указанного",
+                        "description": "запросить следующий критерий",
                         "name": "next",
                         "in": "query"
                     }
@@ -198,7 +224,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ds.CriterionResponse"
+                            "$ref": "#/definitions/ds.CriterionFeedResponse"
                         }
                     },
                     "400": {
@@ -206,6 +232,9 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
                     }
                 }
             }
@@ -525,6 +554,76 @@ const docTemplate = `{
             "properties": {
                 "ok": {
                     "type": "boolean"
+                }
+            }
+        },
+        "ds.CriteriaPageResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ds.CriterionResponse"
+                    }
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ds.CriterionFeedResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "criterion_group": {
+                    "type": "string"
+                },
+                "criterion_id": {
+                    "type": "integer"
+                },
+                "criterion_name": {
+                    "type": "string"
+                },
+                "feed_batch": {
+                    "type": "integer"
+                },
+                "feed_position": {
+                    "type": "integer"
+                },
+                "feed_session_id": {
+                    "type": "string"
+                },
+                "formed_at": {
+                    "type": "string"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "is_liked": {
+                    "type": "integer"
+                },
+                "is_mine": {
+                    "type": "integer"
+                },
+                "like_count": {
+                    "type": "integer"
+                },
+                "short_description": {
+                    "type": "string"
+                },
+                "video_url": {
+                    "type": "string"
+                },
+                "wells_points": {
+                    "type": "number"
                 }
             }
         },

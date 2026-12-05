@@ -1,7 +1,7 @@
 # wells-risk-backend
 
 Веб-сервис справочника критериев шкалы Уэллса для оценки риска тромбоза глубоких вен.
-Лабораторная работа №4: `Go` + `gin-gonic` + `gORM` + `PostgreSQL` + `MinIO` + `Redis` + `JWT` + `Swagger`.
+Лабораторная работа №4 и дополнительное задание «Индексы в БД». `Go` + `gin-gonic` + `gORM` + `PostgreSQL` + `MinIO` + `Redis` + `JWT` + `Swagger`.
 
 ## Запуск
 
@@ -52,8 +52,8 @@ swag init -g cmd/wells/main.go --parseInternal
 
 | Метод | URL | Авторизация | Параметры | Ответ | Коды |
 |---|---|---|---|---|---|
-| GET | `/api/criteria` | — | `min_points` — минимальный вес критерия в баллах | массив опубликованных критериев, `is_mine` = 1 если критерий создан текущим врачом (для гостя 0) | 200, 400, 500 |
-| GET | `/api/criteria/feed` | — | `criterion_id` — ид критерия, `next=true` — следующий после него; без параметров — первый критерий ленты | критерий ленты, `is_liked` = 1 если текущий врач поставил лайк (для гостя 0) | 200, 400, 404 |
+| GET | `/api/criteria` | — | `min_points` — минимальный вес, `page` — номер страницы с 1, `limit` — размер страницы от 1 до 100. По умолчанию страница 1 по 10 критериев | `{total, page, limit, data}`, где `total` — число опубликованных критериев после фильтрации, `is_mine` = 1 для своих критериев | 200, 400, 500 |
+| GET | `/api/criteria/feed` | — | `feed_session_id` — сессия ленты, `feed_batch` — номер сотни, `criterion_id` — текущий критерий, `next=true` — запрос следующего | критерий с полями `feed_session_id`, `feed_batch` и `feed_position`. Позиция 0 означает, что карточка открыта из плитки и отсутствует в текущей сотне | 200, 400, 404, 500 |
 | GET | `/api/criteria/draft` | JWT | — | черновик текущего врача, ид не указывается | 200, 403, 404 |
 | POST | `/api/criteria` | JWT | форма: `criterion_name`, `short_description`, `criterion_group`, `wells_points`, файлы `image`, `video` | созданный критерий в статусе черновик | 201, 400, 403, 409, 500 |
 | PUT | `/api/criteria/:id/publish` | JWT | необязательный JSON: `short_description`, `criterion_group`, `wells_points`. Без тела сохраняются поля черновика | опубликованный критерий | 200, 400, 403, 404 |
@@ -77,6 +77,36 @@ swag init -g cmd/wells/main.go --parseInternal
   они вычисляются на бэкенде через авторизацию и бизнес-логику.
 * Изображение и видео передаются файлами, имена объектов генерируются на латинице
   (`criterion_<ид>_image_<время>.jpg`), в БД хранятся только ключи объектов.
+
+## Пагинация, индекс и лента
+
+После миграции выполните `go run ./cmd/seed`. Скрипт добавляет 100 001 опубликованный учебный критерий с Go Faker от имени врача по умолчанию. Повторный запуск добавляет только недостающее число учебных записей. Значение +3 встречается редко, чтобы показать селективную фильтрацию по индексу.
+
+1. На плитке задайте минимальный вес и переключите страницу. В Network у запроса `GET /api/criteria` видны параметры `min_points`, `page` и `limit`.
+2. В PostgreSQL сравните план и строку `Execution Time` для запроса подсчёта критериев с включённым и отключённым индексом. Миграция создаёт индекс, последний запрос ниже восстанавливает его после проверки.
+
+   ```sql
+   CREATE INDEX IF NOT EXISTS idx_wells_criteria_wells_points ON wells_criteria (wells_points);
+   ANALYZE wells_criteria;
+   EXPLAIN (ANALYZE, BUFFERS)
+   SELECT count(*) FROM wells_criteria
+   WHERE criterion_status = 'опубликован' AND wells_points >= 3;
+
+   DROP INDEX idx_wells_criteria_wells_points;
+   EXPLAIN (ANALYZE, BUFFERS)
+   SELECT count(*) FROM wells_criteria
+   WHERE criterion_status = 'опубликован' AND wells_points >= 3;
+
+   CREATE INDEX idx_wells_criteria_wells_points ON wells_criteria (wells_points);
+   ```
+
+3. Возьмите `feed_session_id` из ответа `GET /api/criteria/feed`. Посмотрите запись в Redis, подставив выданный UUID вместо `<UUID>`.
+
+   ```bash
+   docker compose exec redis redis-cli --askpass GET 'wells_service.feed.<UUID>'
+   ```
+
+Сессия ленты создаётся при открытии React-приложения и живёт один час после создания или смены сотни. В Redis хранится номер сотни и список из 100 пар `position` и `criterion_id`. После последней позиции запрос с `next=true` заменяет набор. Пока опубликованных критериев меньше 100, используются все доступные.
 
 ## Таблицы базы данных
 

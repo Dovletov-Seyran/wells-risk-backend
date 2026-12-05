@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,79 +17,54 @@ import (
 // GetCriteria godoc
 // @Summary      Список критериев
 // @ID           listCriteria
-// @Description  Опубликованные критерии шкалы Уэллса с фильтром по минимальному весу. Доступно гостю; с токеном is_mine = 1 у критериев текущего врача
+// @Description  Страница опубликованных критериев с фильтром по минимальному весу
 // @Tags         Критерии
 // @Produce      json
 // @Param        min_points  query     number  false  "минимальный вес критерия в баллах Уэллса"
-// @Success      200         {array}   ds.CriterionResponse
+// @Param        page        query     int     false  "номер страницы" minimum(1) default(1)
+// @Param        limit       query     int     false  "критериев на странице" minimum(1) maximum(100) default(10)
+// @Success      200         {object}  ds.CriteriaPageResponse
 // @Failure      400
 // @Failure      500
 // @Router       /api/criteria [get]
 func (h *Handler) GetCriteria(ctx *gin.Context) {
 	physicianID := currentPhysicianID(ctx)
 
-	var minPoints *float64
+	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		h.errorHandler(ctx, http.StatusBadRequest, fmt.Errorf("номер страницы должен быть положительным целым числом"))
+		return
+	}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 || limit > 100 || page-1 > math.MaxInt/limit {
+		h.errorHandler(ctx, http.StatusBadRequest, fmt.Errorf("некорректный размер страницы или смещение"))
+		return
+	}
 
+	var minPoints *float64
 	if input := ctx.Query("min_points"); input != "" {
 		points, err := parsePoints(input)
-		if err != nil {
-			h.errorHandler(ctx, http.StatusBadRequest, err)
+		if err != nil || math.IsNaN(points) || math.IsInf(points, 0) {
+			h.errorHandler(ctx, http.StatusBadRequest, fmt.Errorf("некорректный минимальный вес критерия"))
 			return
 		}
-
 		minPoints = &points
 	}
 
-	criteria, err := h.Repository.GetPublishedCriteria(minPoints, physicianID)
+	criteria, total, err := h.Repository.GetPublishedCriteria(
+		ctx.Request.Context(), minPoints, physicianID, limit, (page-1)*limit,
+	)
 	if err != nil {
 		h.errorHandler(ctx, http.StatusInternalServerError, err)
 		return
 	}
 
-	ctx.JSON(http.StatusOK, ds.NewCriterionListResponse(criteria, physicianID))
-}
-
-// GetCriterionFeed godoc
-// @Summary      Лента критериев
-// @ID           getCriterionFeed
-// @Description  Без параметров — первый критерий ленты, с criterion_id — этот критерий, с next=true — следующий после него. Доступно гостю; с токеном is_liked = 1, если текущий врач поставил лайк
-// @Tags         Критерии
-// @Produce      json
-// @Param        criterion_id  query     int     false  "ид критерия ленты"
-// @Param        next          query     bool    false  "следующий критерий после указанного"
-// @Success      200           {object}  ds.CriterionResponse
-// @Failure      400
-// @Failure      404
-// @Router       /api/criteria/feed [get]
-func (h *Handler) GetCriterionFeed(ctx *gin.Context) {
-	physicianID := currentPhysicianID(ctx)
-
-	var criterion ds.WellsCriterion
-	var err error
-
-	// Без ид — первый критерий ленты, с ид — этот критерий или следующий при next=true.
-	if input := ctx.Query("criterion_id"); input == "" {
-		criterion, err = h.Repository.GetFirstCriterion(physicianID)
-	} else {
-		criterionID, parseErr := strconv.Atoi(input)
-		if parseErr != nil {
-			h.errorHandler(ctx, http.StatusBadRequest, parseErr)
-			return
-		}
-
-		if ctx.Query("next") == "true" {
-			criterion, err = h.Repository.GetNextCriterion(criterionID, physicianID)
-		} else {
-			criterion, err = h.Repository.GetPublishedCriterion(criterionID, physicianID)
-		}
-	}
-
-	if err != nil {
-		h.errorHandler(ctx, http.StatusNotFound, err)
-		return
-	}
-
-	ctx.JSON(http.StatusOK, ds.NewCriterionResponse(criterion, physicianID))
+	ctx.JSON(http.StatusOK, ds.CriteriaPageResponse{
+		Total: total,
+		Page:  page,
+		Limit: limit,
+		Data:  ds.NewCriterionListResponse(criteria, physicianID),
+	})
 }
 
 // GetCriterionDraft godoc

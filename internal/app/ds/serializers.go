@@ -40,6 +40,20 @@ type CriterionResponse struct {
 	FormedAt         *time.Time `json:"formed_at"`
 }
 
+type CriteriaPageResponse struct {
+	Total int64               `json:"total"`
+	Page  int                 `json:"page"`
+	Limit int                 `json:"limit"`
+	Data  []CriterionResponse `json:"data"`
+}
+
+type CriterionFeedResponse struct {
+	CriterionResponse
+	FeedSessionID string `json:"feed_session_id"`
+	FeedBatch     int    `json:"feed_batch"`
+	FeedPosition  int    `json:"feed_position"`
+}
+
 func NewCriterionResponse(criterion WellsCriterion, currentPhysicianID int) CriterionResponse {
 	isMine := 0
 	if criterion.CreatorID == currentPhysicianID {

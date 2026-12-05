@@ -1,33 +1,36 @@
 package repository
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"wells-risk-backend/internal/app/ds"
 )
 
-func (r *Repository) GetPublishedCriteria(minPoints *float64, physicianID int) ([]ds.WellsCriterion, error) {
+func (r *Repository) GetPublishedCriteria(ctx context.Context, minPoints *float64, physicianID, limit, offset int) ([]ds.WellsCriterion, int64, error) {
 	var criteria []ds.WellsCriterion
+	var total int64
 
-	query := r.db.Where("criterion_status = ?", ds.StatusPublished)
-
+	query := r.db.WithContext(ctx).Model(&ds.WellsCriterion{}).Where("criterion_status = ?", ds.StatusPublished)
 	if minPoints != nil {
 		query = query.Where("wells_points >= ?", *minPoints)
 	}
 
-	if err := query.Order("criterion_id").Find(&criteria).Error; err != nil {
-		return nil, err
+	if err := query.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
 	}
-
+	if err := query.Order("criterion_id").Limit(limit).Offset(offset).Find(&criteria).Error; err != nil {
+		return nil, 0, err
+	}
 	if err := r.fillLikes(criteria, physicianID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return criteria, nil
+	return criteria, total, nil
 }
 
 // GetPublishedCriterion возвращает один опубликованный критерий для ленты.
@@ -44,38 +47,23 @@ func (r *Repository) GetPublishedCriterion(criterionID, physicianID int) (ds.Wel
 	return r.withLikes(criterion, physicianID)
 }
 
-// GetFirstCriterion — первый опубликованный критерий ленты.
-func (r *Repository) GetFirstCriterion(physicianID int) (ds.WellsCriterion, error) {
-	var criterion ds.WellsCriterion
+// GetRandomPublishedCriterionIDs отдаёт случайные ид, по возможности без повторов из предыдущей сотни.
+func (r *Repository) GetRandomPublishedCriterionIDs(ctx context.Context, limit int, previous []int) ([]int, error) {
+	var ids []int
+	query := r.db.WithContext(ctx).Model(&ds.WellsCriterion{}).
+		Where("criterion_status = ?", ds.StatusPublished).Limit(limit)
 
-	err := r.db.
-		Where("criterion_status = ?", ds.StatusPublished).
-		Order("criterion_id").
-		First(&criterion).Error
-	if err != nil {
-		return ds.WellsCriterion{}, err
+	if len(previous) == 0 {
+		query = query.Order("RANDOM()")
+	} else {
+		query = query.Order(clause.OrderBy{Expression: clause.Expr{
+			SQL:  "CASE WHEN criterion_id IN ? THEN 1 ELSE 0 END, RANDOM()",
+			Vars: []interface{}{previous},
+		}})
 	}
 
-	return r.withLikes(criterion, physicianID)
-}
-
-// GetNextCriterion — следующий критерий ленты
-func (r *Repository) GetNextCriterion(afterCriterionID, physicianID int) (ds.WellsCriterion, error) {
-	var criterion ds.WellsCriterion
-
-	err := r.db.
-		Where("criterion_status = ? AND criterion_id > ?", ds.StatusPublished, afterCriterionID).
-		Order("criterion_id").
-		First(&criterion).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		// после последнего критерия лента начинается сначала
-		return r.GetFirstCriterion(physicianID)
-	}
-	if err != nil {
-		return ds.WellsCriterion{}, err
-	}
-
-	return r.withLikes(criterion, physicianID)
+	err := query.Pluck("criterion_id", &ids).Error
+	return ids, err
 }
 
 // GetDraftCriterion — черновик текущего врача

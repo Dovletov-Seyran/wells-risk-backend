@@ -50,7 +50,7 @@ func New(ctx context.Context) (*Application, error) {
 		config:  cfg,
 		repo:    repo,
 		redis:   redisClient,
-		handler: handler.NewHandler(repo),
+		handler: handler.NewHandler(repo, redisClient),
 	}, nil
 }
 

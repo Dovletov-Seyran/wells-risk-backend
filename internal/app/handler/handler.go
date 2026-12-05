@@ -9,16 +9,19 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 
+	"wells-risk-backend/internal/app/redis"
 	"wells-risk-backend/internal/app/repository"
 )
 
 type Handler struct {
 	Repository *repository.Repository
+	Redis      *redis.Client
 }
 
-func NewHandler(r *repository.Repository) *Handler {
+func NewHandler(r *repository.Repository, cache *redis.Client) *Handler {
 	return &Handler{
 		Repository: r,
+		Redis:      cache,
 	}
 }
 
