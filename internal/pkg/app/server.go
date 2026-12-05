@@ -109,8 +109,6 @@ func (a *Application) Login(gCtx *gin.Context) {
 	}
 
 	if req.Login == physician.Login && physician.Password == generateHashString(req.Password) {
-		// значит проверка пройдена
-		// генерируем ему jwt
 		token := jwt.NewWithClaims(cfg.JWT.SigningMethod, &ds.JWTClaims{
 			StandardClaims: jwt.StandardClaims{
 				ExpiresAt: time.Now().Add(cfg.JWT.ExpiresIn).Unix(),
@@ -201,7 +199,7 @@ func (a *Application) Register(gCtx *gin.Context) {
 		Role:          role.Physician,
 		Login:         req.Login,
 		FullName:      strings.TrimSpace(req.FullName),
-		Password:      generateHashString(req.Password), // пароли делаем в хешированном виде и далее будем сравнивать хеши, чтобы их не угнали с базой вместе
+		Password:      generateHashString(req.Password),
 	})
 	if err != nil {
 		gCtx.AbortWithError(http.StatusInternalServerError, err)
